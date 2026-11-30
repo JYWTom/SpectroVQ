@@ -103,6 +103,52 @@ python main.py --decompress --input input.vqms2 --output output.mgf --weights mo
 - `--stored_raw, -sR`: Store raw reconstructed spectra [flag]
 - `--compile`: `torch.compile` the encoder and decoder: `none`, `default` or `max-autotune` [default: none]
 
+### 4. Web GUI (gui.py)
+A browser front end for the machine it runs on, e.g. a GPU server: explore, denoise, compress,
+decompress, evaluate and train. Every input and output is a path on that machine; nothing is
+uploaded from your browser.
+
+```bash
+python gui.py
+```
+
+It prints an SSH tunnel command and a URL with a token, like Jupyter. Run the tunnel command
+on your own computer, then open the URL there:
+```
+ssh -L 7860:localhost:7860 user@server
+http://127.0.0.1:7860/?token=...
+```
+When the GUI was started over SSH, the tunnel command already has your user name and the
+server's address. Without `--port`, the GUI uses 7860, or the next free port if that one is taken.
+
+**Arguments:**
+- `--port`: Port to serve on [default: $GRADIO_SERVER_PORT or 7860]
+- `--ckpt`: Pre-fill the checkpoint path [default: the last model that loaded]
+- `--root`: Starting folder of the file browsers [default: your home folder]
+- `--data-dir`: Where your sessions and settings are kept [default: ~/.spectrovq or $SPECTROVQ_DATA_DIR]
+- `--background, -bg`: Keep running after the SSH session closes; output goes to `<data-dir>/gui.log`
+- `--list`: Show your running GUI servers (URL with token, and PID) and your sessions, then exit
+- `--share`: Also create a public Gradio share link (it still needs the token)
+- `--token TOKEN` / `--no-token`: Use a fixed token, or none (anyone who can reach the port can use the GUI)
+
+Several people can run their own GUI from one shared install: each user's sessions and
+settings live in their own `~/.spectrovq`.
+
+### Background runs, listing and stopping
+`train.py`, `main.py` and `gui.py` take `--background` (`-bg`), which keeps the run going after
+the terminal or SSH session closes and writes its output to a log. Every run, from the command
+line or the GUI, is recorded as a session in `~/.spectrovq/gui_outputs/`. `--list` (on any of
+the three) shows the running sessions with their PID, log and progress, and the latest finished ones.
+
+| To stop | Do this |
+|---|---|
+| A GUI server in your terminal | `Ctrl-C` |
+| A GUI server started with `--background` | `python gui.py --list` for its PID, then `kill <PID>` |
+| Training, keeping it resumable | **Pause (save and exit)** in the GUI's Train tab, or `kill -TERM <PID>`. Continue with **Resume training** in the sessions sidebar, or the same `train.py` command plus `--resume` |
+| Training, discarding progress since the last periodic save | **Stop** in the GUI's Train tab |
+| A `main.py --background` run | `kill <PID>`; its session then shows as `interrupted` |
+| A denoise, compress, decompress or evaluate run started in the GUI | These run inside the GUI server and end when it stops. Training runs on its own and keeps going. |
+
 ## File Formats
 - **Input**: MGF files for denoising and compression
 - **Compressed Output**: .vqms2 files (SpectroVQ compressed format)

@@ -133,6 +133,8 @@ def main():
         print("Run `python gui.py --list` on the server to see this again.")
     else:
         print("WARNING: --no-token: anyone who can reach this port can use the GUI.")
+    # In the foreground Ctrl-C; a --background server has no terminal, so kill.
+    print(f"Stop it with Ctrl-C, or `kill {os.getpid()}`.")
     print(
         flush=True
     )  # show the URL now even when stdout goes to a log file (nohup ... &)
