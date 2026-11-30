@@ -10,6 +10,7 @@ taken. Like Jupyter, each launch makes a random token and prints the URL to open
 """
 
 import argparse
+import getpass
 import os
 import signal
 import sys
@@ -120,7 +121,12 @@ def main():
         print(
             "To open the GUI, forward the port and open this URL (it includes your token):"
         )
-        print(f"    ssh -L {port}:localhost:{port} <server>")
+        # $SSH_CONNECTION is "client_ip client_port server_ip server_port": the address this
+        # SSH login reached, so the hint works from the user's machine. It is unset outside SSH.
+        # The user's name goes in too: their local login name may differ from the server's.
+        ssh = os.environ.get("SSH_CONNECTION", "").split()
+        server = f"{getpass.getuser()}@{ssh[2]}" if len(ssh) == 4 else "<server>"
+        print(f"    ssh -L {port}:localhost:{port} {server}")
         print(f"    {url}")
         if demo.share_url:
             print(f"Share link (also needs the token): {demo.share_url}?token={token}")
